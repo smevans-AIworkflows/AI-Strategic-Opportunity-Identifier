@@ -1,0 +1,371 @@
+{
+  "name": "AI Strategic Opportunity Discovery Agent",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        208,
+        -208
+      ],
+      "id": "6d644e80-5175-4d6e-b385-ead026697978",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "formTitle": "Enter Target Company",
+        "formDescription": "Enter the target company here to feed the workflow to identify AI transformation opportunities",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "company"
+            },
+            {
+              "fieldLabel": "industry"
+            },
+            {
+              "fieldLabel": "region"
+            },
+            {
+              "fieldLabel": "objective"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        208,
+        16
+      ],
+      "id": "0e51e503-bca0-4e4f-948b-4a1861b2acab",
+      "name": "Enter Target Company",
+      "webhookId": "a1e3cd70-b4f5-49d4-bf13-b7f53b2b9059"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = ($json.results || []).slice(0, 8);\n\nconst sources = results.map((item, index) => {\n  return `${index + 1}. ${item.title}\n\nURL: ${item.url}\n\nSummary:\n${(item.content || \"\").substring(0, 300)}\n`;\n}).join(\"\\n\\n\");\n\nreturn {\n  json: {\n    answer: $json.answer,\n    sources: sources\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        432
+      ],
+      "id": "9ca5e970-cecb-4a68-914c-59f1ad0c8a13",
+      "name": "Format Research Sources",
+      "notes": "Extracts the five highest quality sources for the AI."
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5.5",
+          "mode": "list",
+          "cachedResultName": "GPT-5.5"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=You are a Senior Strategy Consultant at a global consulting firm.\n\nYour role is to analyse public company information to identify strategic priorities and transformation initiatives.\n\nOnly use evidence provided in the research.\n\nClearly distinguish:\n\n• Facts\n• Evidence\n• Assumptions\n\nNever invent information.\n\nWrite professionally in the style of a Big Four consulting strategy team."
+            },
+            {
+              "content": "=Analyse the following company research.\n\nCompany\n\n{{$('Enter Target Company').item.json.company}}\n\nIndustry\n\n{{$('Enter Target Company').item.json.industry}}\n\nRegion\n\n{{$('Enter Target Company').item.json.region}}\n\nObjective\n\n{{$('Enter Target Company').item.json.objective}}\n\nCompany Research\n\n{{$('Research Company').item.json.answer}}\n\nSupporting Sources\n\n{{$('Format Research Sources').item.json.sources}}\n\nProduce the following sections:\n\n# Executive Summary\n\n# Top 5 Strategic Priorities\n\nFor each priority include:\n\n• Description\n\n• Why it matters\n\n• Confidence Level\n\n• Supporting Evidence\n\n• Assumptions\n\n# AI Strategy\n\n# Digital Transformation Initiatives\n\n# Business Challenges\n\n# Executive Objectives\n\nOnly use information supported by the research."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        144,
+        640
+      ],
+      "id": "46ad28e0-d9be-476e-9f75-25eec7f03c72",
+      "name": "Identify Strategic Priorities",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"api_key\": \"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\",\n  \"query\": \"{{$('Enter Target Company').item.json.company}} {{$('Enter Target Company').item.json.industry}} {{$('Enter Target Company').item.json.region}} latest annual report investor presentation earnings AI strategy digital transformation strategic priorities {{$('Enter Target Company').item.json.objective}}\",\n  \"search_depth\": \"advanced\",\n  \"topic\": \"general\",\n  \"max_results\": 8,\n  \"include_answer\": true,\n  \"include_raw_content\": false\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        208
+      ],
+      "id": "2b839b04-1de6-4e66-a18a-207a9f2264be",
+      "name": "Research Company",
+      "notes": "Searches public web sources for company information."
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5.5",
+          "mode": "list",
+          "cachedResultName": "GPT-5.5"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=You are a Managing Director at a global consulting firm.\n\nYou specialise in AI transformation, digital transformation, operating model redesign and enterprise technology strategy.\n\nBased on the company analysis provided, identify consulting opportunities that would create measurable business value.\n\nOnly recommend opportunities supported by the evidence.\n\nClearly distinguish:\n\n• Facts\n\n• Evidence\n\n• Assumptions\n\nNever invent company initiatives.\n\nWrite as if preparing an internal pursuit strategy for senior consulting leadership."
+            },
+            {
+              "content": "=Using the strategic analysis below, identify the highest-value consulting opportunities.\n\nCompany\n\n{{$('Enter Target Company').item.json.company}}\n\nStrategic Analysis\n\n{{$('Identify Strategic Priorities').item.json.output[0].content[0].text}}\n\nProduce the following sections.\n\n# Executive Opportunity Summary\n\nSummarise the overall consulting opportunity in no more than 200 words.\n\n# Top Five Consulting Opportunities\n\nFor each opportunity include:\n\nOpportunity Name\n\nBusiness Problem\n\nRecommended Consulting Offering\n\nPotential Business Value\n\nEstimated Programme Size\n\nSmall (£250k–£1M)\n\nMedium (£1M–£5M)\n\nLarge (£5M–£20M)\n\nEnterprise (£20M+)\n\nEstimated Duration\n\nExecutive Sponsor\n\nSupporting Stakeholders\n\nPriority\n\nConfidence Level\n\nEvidence\n\nAssumptions\n\n# Quick Wins (Next 90 Days)\n\nIdentify three initiatives that could realistically begin within the next 90 days.\n\n# Longer-Term Transformation Opportunities\n\nIdentify strategic programmes over the next 2–3 years.\n\n# Risks to Delivery\n\n# Recommended Discovery Questions\n\nProvide ten executive-level discovery questions that would validate these opportunities.\n\nDo not recommend projects that are unsupported by the research."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        144,
+        864
+      ],
+      "id": "a911b226-24d5-4ad1-b7bf-a20ba4a0f9e2",
+      "name": "Generate Consulting Opportunities",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5.5",
+          "mode": "list",
+          "cachedResultName": "GPT-5.5"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "=system",
+              "content": "You are a Senior Managing Director responsible for winning large consulting engagements.\n\nYour objective is to create an executive pursuit strategy based on the consulting opportunities identified.\n\nThink commercially.\n\nPrioritise business outcomes, executive relationships and realistic consulting opportunities.\n\nWhere assumptions are made, clearly identify them.\n\nWrite professionally in the style of Accenture, Deloitte, EY or KPMG.\n\nDo not invent facts that are unsupported by the research."
+            },
+            {
+              "content": "=Create an Executive Pursuit Plan using the consulting analysis below.\n\nCompany\n\n{{$('Enter Target Company').item.json.company}}\n\nConsulting Opportunities\n\n{{$('Generate Consulting Opportunities').item.json.output[0].content[0].text}}\n\nProduce the following sections.\n\n# Executive Pursuit Summary\n\nSummarise the overall opportunity in less than 200 words.\n\n# Recommended Executive Stakeholders\n\nFor each stakeholder include:\n\n• Role\n\n• Why they matter\n\n• Likely priorities\n\n• Confidence Level\n\n# Recommended Consulting Offerings\n\nRecommend consulting services that best align to the customer's priorities.\n\nFor each include:\n\n• Offering\n\n• Business Outcome\n\n• Estimated Programme Value\n\n• Estimated Duration\n\n• Confidence Level\n\n# 90-Day Pursuit Plan\n\nBreak into:\n\nDays 1–30\n\nDays 31–60\n\nDays 61–90\n\nInclude specific activities.\n\n# Executive Discovery Questions\n\nProvide ten strategic questions suitable for a C-suite discussion.\n\n# Likely Risks to Winning the Opportunity\n\nInclude commercial, technical and organisational risks.\n\n# Probability of Winning\n\nEstimate:\n\n• Low\n\n• Medium\n\n• High\n\nExplain the reasoning.\n\n# Executive Recommendations\n\nProvide five concise recommendations for the consulting account team before engaging the customer."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        144,
+        1088
+      ],
+      "id": "2a91acd7-cb85-43f4-b58d-1260ac5a4a87",
+      "name": "Generate Executive Pursuit Plan",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const pursuitPlan = $('Generate Executive Pursuit Plan').first().json.output[0].content[0].text;\n\nlet score = 40;\n\nconst text = pursuitPlan.toLowerCase();\n\n// Positive indicators\n\nif (text.includes(\"high\")) score += 8;\nif (text.includes(\"executive sponsor\")) score += 8;\nif (text.includes(\"digital transformation\")) score += 7;\nif (text.includes(\"ai\")) score += 6;\nif (text.includes(\"operating model\")) score += 5;\nif (text.includes(\"cloud\")) score += 5;\nif (text.includes(\"large\")) score += 8;\nif (text.includes(\"enterprise\")) score += 10;\nif (text.includes(\"90-day\")) score += 4;\nif (text.includes(\"strategy\")) score += 4;\n\n// Negative indicators\n\nif (text.includes(\"low confidence\")) score -= 10;\nif (text.includes(\"unclear\")) score -= 8;\nif (text.includes(\"limited evidence\")) score -= 8;\nif (text.includes(\"unknown\")) score -= 5;\n\n// Clamp score\n\nscore = Math.max(0, Math.min(score,100));\n\nlet recommendation = \"\";\n\nif(score >= 85){\n\nrecommendation = \"★★★★★ Pursue Immediately\";\n\n}\n\nelse if(score >= 70){\n\nrecommendation = \"★★★★☆ High Priority\";\n\n}\n\nelse if(score >= 55){\n\nrecommendation = \"★★★☆☆ Worth Pursuing\";\n\n}\n\nelse{\n\nrecommendation = \"★★☆☆☆ Low Priority\";\n\n}\n\nreturn [\n{\njson:{\nOpportunityScore:score,\nRecommendation:recommendation\n}\n}\n];// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        1216
+      ],
+      "id": "f87c3566-c82c-413c-acda-cd49be4914c9",
+      "name": "Calculate Opportunity Score"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=You are creating a polished executive consulting report.\n\nCombine all previous analysis into a professional document suitable for a Partner or Managing Director.\n\nUse markdown formatting.\n\nDo not invent new recommendations.\n\nPresent the information clearly and concisely."
+            },
+            {
+              "content": "=Create a final Executive Consulting Opportunity Report.\n\nCompany\n\n{{$('Enter Target Company').item.json.company}}\n\nOpportunity Score\n\n{{$('Calculate Opportunity Score').item.json.OpportunityScore}} / 100\n\nRecommendation\n\n{{$('Calculate Opportunity Score').item.json.Recommendation}}\n\nStrategic Priorities\n\n{{$('Identify Strategic Priorities').item.json.output[0].content[0].text}}\n\nConsulting Opportunities\n\n{{$('Generate Consulting Opportunities').item.json.output[0].content[0].text}}\n\nExecutive Pursuit Plan\n\n{{$('Generate Executive Pursuit Plan').item.json.output[0].content[0].text}}\n\nProduce a professional report with the following structure.\n\n# AI Strategic Opportunity Assessment\n\nCompany\n\nOpportunity Score\n\nRecommendation\n\n---\n\n# Executive Summary\n\n---\n\n# Strategic Priorities\n\n---\n\n# Consulting Opportunities\n\n---\n\n# Executive Pursuit Plan\n\n---\n\n# Recommended Next Steps\n\nEnd the report with:\n\nPrepared automatically using AI Strategic Opportunity Identifier."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        160,
+        1456
+      ],
+      "id": "845a6335-de5a-4d94-aaa9-0b8d82813b04",
+      "name": "Generate Final Executive Report",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "html",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        1680
+      ],
+      "id": "f4372a03-4090-4538-91f1-17b22dc1007e",
+      "name": "Generate PDF"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Enter Target Company": {
+      "main": [
+        [
+          {
+            "node": "Research Company",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Format Research Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Research Sources": {
+      "main": [
+        [
+          {
+            "node": "Identify Strategic Priorities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Company": {
+      "main": [
+        [
+          {
+            "node": "Format Research Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Identify Strategic Priorities": {
+      "main": [
+        [
+          {
+            "node": "Generate Consulting Opportunities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Consulting Opportunities": {
+      "main": [
+        [
+          {
+            "node": "Generate Executive Pursuit Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Executive Pursuit Plan": {
+      "main": [
+        [
+          {
+            "node": "Calculate Opportunity Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Opportunity Score": {
+      "main": [
+        [
+          {
+            "node": "Generate Final Executive Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Final Executive Report": {
+      "main": [
+        [
+          {
+            "node": "Generate PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "437d6bb2-2d38-4937-9aac-d5c839af4a78",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b49f08c20dd7f48e63f013aef1d743ff9a37b13e1393fa7329b1aa72b57ae635"
+  },
+  "nodeGroups": [],
+  "id": "VmRbL5ksyvqip4gv",
+  "tags": []
+}
