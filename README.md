@@ -17,3 +17,10 @@ analysing strategic priorities
 identifying AI and digital transformation initiatives
 suggesting consulting opportunities
 producing an executive pursuit plan
+
+Future Improvements
+CRM integration
+Salesforce export
+PowerPoint generation
+Opportunity scoring using structured AI outputs
+Automatic email drafting
